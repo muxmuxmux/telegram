@@ -1054,6 +1054,13 @@ func (tc *TelegramClient) onUpdateWrapper(ctx context.Context, e tg.Entities, up
 }
 
 func (tc *TelegramClient) onUpdate(ctx context.Context, e tg.Entities, upd tg.UpdateClass) error {
+	switch upd.(type) {
+	case *tg.UpdateStory, *tg.UpdateReadStories:
+		if handle := tc.main.StoryUpdates; handle != nil {
+			handle(ctx, tc.userLogin, e, upd)
+		}
+		return nil
+	}
 	zerolog.Ctx(ctx).Trace().Stringer("update", upd).Msg("Raw update")
 	for userID, user := range e.Users {
 		zerolog.Ctx(ctx).Trace().Stringer("user", user).Msg("Raw user info in update")

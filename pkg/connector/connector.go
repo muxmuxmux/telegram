@@ -24,9 +24,14 @@ import (
 	"maunium.net/go/mautrix/bridgev2/commands"
 
 	"go.mau.fi/mautrix-telegram/pkg/connector/store"
+	"go.mau.fi/mautrix-telegram/pkg/gotd/tg"
 )
 
 type TelegramConnector struct {
+	// StoryUpdates receives story events on the account's update dispatcher.
+	// Set before starting the connector. The callback must not make Telegram RPCs.
+	StoryUpdates func(context.Context, *bridgev2.UserLogin, tg.Entities, tg.UpdateClass)
+
 	Bridge *bridgev2.Bridge
 	Config TelegramConfig
 	Store  *store.Container
