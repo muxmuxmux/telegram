@@ -35,6 +35,8 @@ type TelegramConnector struct {
 	// GroupReadOutbox receives "someone read up to this message" in basic groups and channels,
 	// which names no reader. Set before starting the connector. It must not make Telegram RPCs.
 	GroupReadOutbox func(ctx context.Context, login *bridgev2.UserLogin, portal networkid.PortalKey, upTo networkid.MessageID)
+	// ChatLookObserver optionally receives groups' and channels' theme and wallpaper (chatlook.go).
+	ChatLookObserver ChatLookObserver
 
 	Bridge *bridgev2.Bridge
 	Config TelegramConfig

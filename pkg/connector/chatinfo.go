@@ -601,6 +601,9 @@ func (tc *TelegramClient) getChatInfo(ctx context.Context, portal *bridgev2.Port
 			return nil, err
 		}
 		info, _, err := tc.wrapFullChatInfo(portal.ID, fullChat)
+		if err == nil {
+			tc.attachChatLook(ctx, info, fullChat)
+		}
 		return info, err
 	case ids.PeerTypeChannel:
 		accessHash, err := tc.ScopedStore.GetAccessHash(ctx, ids.PeerTypeChannel, id)
@@ -642,6 +645,7 @@ func (tc *TelegramClient) getChatInfo(ctx context.Context, portal *bridgev2.Port
 		if err != nil {
 			return nil, err
 		}
+		tc.attachChatLook(ctx, info, fullChat)
 		err = tc.fillChannelMembers(ctx, mfm, info.Members)
 		if err != nil {
 			zerolog.Ctx(ctx).Err(err).Msg("Failed to get channel members")
