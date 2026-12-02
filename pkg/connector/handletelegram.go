@@ -1119,6 +1119,11 @@ func (tc *TelegramClient) onUpdate(ctx context.Context, e tg.Entities, upd tg.Up
 		return tc.handleTyping(tc.makePortalKeyFromID(ids.PeerTypeChannel, update.ChannelID, update.TopMsgID), tc.getPeerSender(update.FromID), update.Action)
 	case *tg.UpdateReadHistoryOutbox:
 		return tc.updateReadReceipt(ctx, e, update)
+	case *tg.UpdateReadChannelOutbox:
+		tc.groupReadOutbox(ctx, tc.makePortalKeyFromID(ids.PeerTypeChannel, update.ChannelID, 0), update.MaxID)
+		return nil
+	case *tg.UpdateMessagePoll:
+		return tc.onMessagePoll(ctx, update)
 	case *tg.UpdateReadHistoryInbox:
 		return tc.onOwnReadReceipt(tc.makePortalKeyFromPeer(update.Peer, update.TopMsgID), update.MaxID)
 	case *tg.UpdateReadChannelInbox:
@@ -1348,7 +1353,8 @@ func (tc *TelegramClient) updateReadReceipt(ctx context.Context, e tg.Entities, 
 	user, ok := update.Peer.(*tg.PeerUser)
 	if !ok {
 		// Read receipts from other users are meaningless in chats/channels
-		// (they only say "someone read the message" and not who)
+		// (they only say "someone read the message" and not who). mux shows them as a tick.
+		tc.groupReadOutbox(ctx, tc.makePortalKeyFromPeer(update.Peer, 0), update.MaxID)
 		return nil
 	}
 	res := tc.main.Bridge.QueueRemoteEvent(tc.userLogin, &simplevent.Receipt{

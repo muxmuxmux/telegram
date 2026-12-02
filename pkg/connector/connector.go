@@ -22,6 +22,7 @@ import (
 	"go.mau.fi/util/dbutil"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/commands"
+	"maunium.net/go/mautrix/bridgev2/networkid"
 
 	"go.mau.fi/mautrix-telegram/pkg/connector/store"
 	"go.mau.fi/mautrix-telegram/pkg/gotd/tg"
@@ -31,6 +32,9 @@ type TelegramConnector struct {
 	// StoryUpdates receives story events on the account's update dispatcher.
 	// Set before starting the connector. The callback must not make Telegram RPCs.
 	StoryUpdates func(context.Context, *bridgev2.UserLogin, tg.Entities, tg.UpdateClass)
+	// GroupReadOutbox receives "someone read up to this message" in basic groups and channels,
+	// which names no reader. Set before starting the connector. It must not make Telegram RPCs.
+	GroupReadOutbox func(ctx context.Context, login *bridgev2.UserLogin, portal networkid.PortalKey, upTo networkid.MessageID)
 
 	Bridge *bridgev2.Bridge
 	Config TelegramConfig

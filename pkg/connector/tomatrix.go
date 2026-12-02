@@ -993,7 +993,7 @@ func (tc *TelegramClient) convertPoll(ctx context.Context, media tg.MessageMedia
 			FormattedBody: fmt.Sprintf(`<strong>Poll</strong>: %s<ol>%s</ol>Open the Telegram app to vote.`, questionHTML, htmlAnswers.String()),
 		},
 	}
-	if !tc.main.Config.ExtEvPolls || tc.metadata.IsBot || len(msc3381Answers) != len(poll.Poll.Answers) {
+	if tc.metadata.IsBot || len(msc3381Answers) != len(poll.Poll.Answers) {
 		return part
 	}
 	maxSelections := 1
@@ -1004,7 +1004,8 @@ func (tc *TelegramClient) convertPoll(ctx context.Context, media tg.MessageMedia
 	if poll.Poll.HideResultsUntilClose {
 		kind = "org.matrix.msc3381.poll.undisclosed"
 	}
-	part.Type = event.EventUnstablePollStart
+	// mux: the poll's structure and the results Telegram delivered ride along on the text
+	// message too, so a client can show results without extensible-event polls.
 	part.Extra = map[string]any{
 		"org.matrix.msc3381.poll.start": &event.PollStart{
 			Kind:          kind,
@@ -1013,6 +1014,13 @@ func (tc *TelegramClient) convertPoll(ctx context.Context, media tg.MessageMedia
 			Answers:       msc3381Answers,
 		},
 	}
+	if results := pollResultsExtra(&poll.Poll, &poll.Results); results != nil {
+		part.Extra[pollResultsKey] = results
+	}
+	if !tc.main.Config.ExtEvPolls {
+		return part
+	}
+	part.Type = event.EventUnstablePollStart
 	return part
 }
 
