@@ -81,14 +81,7 @@ func (tc *TelegramClient) computeReactionsList(ctx context.Context, peer tg.Peer
 		}
 	}
 
-	var customEmojiIDs []int64
-	for _, reaction := range reactionsList {
-		if e, ok := reaction.Reaction.(*tg.ReactionCustomEmoji); ok {
-			customEmojiIDs = append(customEmojiIDs, e.DocumentID)
-		} else if reaction.Reaction.TypeID() != tg.ReactionEmojiTypeID {
-			return nil, false, nil, fmt.Errorf("unsupported reaction type %T", reaction.Reaction)
-		}
-	}
+	customEmojiIDs := reactionCustomEmojiIDs(ctx, reactionsList)
 
 	customEmojis, err = tc.transferEmojisToMatrix(ctx, customEmojiIDs)
 	return reactionsList, len(reactionsList) == totalCount, customEmojis, err
@@ -333,4 +326,19 @@ func (tc *TelegramClient) pollForReactions(ctx context.Context, portalKey networ
 		}
 	}
 	return nil
+}
+
+// reactionCustomEmojiIDs lists the custom emoji documents of a reaction list. A reaction type the
+// bridge cannot show, such as a paid star reaction, is skipped here and again when the reactions are
+// converted, so one such reaction no longer fails the whole message's reaction sync.
+func reactionCustomEmojiIDs(ctx context.Context, reactionsList []tg.MessagePeerReaction) []int64 {
+	var customEmojiIDs []int64
+	for _, reaction := range reactionsList {
+		if e, ok := reaction.Reaction.(*tg.ReactionCustomEmoji); ok {
+			customEmojiIDs = append(customEmojiIDs, e.DocumentID)
+		} else if reaction.Reaction == nil || reaction.Reaction.TypeID() != tg.ReactionEmojiTypeID {
+			zerolog.Ctx(ctx).Debug().Type("reaction_type", reaction.Reaction).Msg("Skipping unsupported reaction type")
+		}
+	}
+	return customEmojiIDs
 }
