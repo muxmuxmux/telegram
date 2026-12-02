@@ -1737,6 +1737,20 @@ func (tc *TelegramClient) onPhoneCall(ctx context.Context, e tg.Entities, update
 	log := zerolog.Ctx(ctx).With().Str("action", "on_phone_call").Logger()
 	call, ok := update.PhoneCall.(*tg.PhoneCallRequested)
 	if !ok {
+		// After it rang: answered in some session, or discarded (missed, declined, hung up).
+		state, id := "", int64(0)
+		switch c := update.PhoneCall.(type) {
+		case *tg.PhoneCallAccepted:
+			state, id = "answered", c.ID
+		case *tg.PhoneCall:
+			state, id = "answered", c.ID
+		case *tg.PhoneCallDiscarded:
+			state, id = "ended", c.ID
+		}
+		if state != "" && tc.main.CallUpdates != nil {
+			tc.main.CallUpdates(ctx, tc.userLogin, telegramCallID(id), state)
+			return nil
+		}
 		log.Info().Type("type", update.PhoneCall).Msg("Unhandled phone call update class")
 		return nil
 	} else if call.ParticipantID != tc.telegramUserID {
@@ -1778,6 +1792,7 @@ func (tc *TelegramClient) onPhoneCall(ctx context.Context, e tg.Entities, update
 								CallType: callType,
 							},
 						},
+						Extra: map[string]any{"most.call_state": "ringing", "most.call_id": telegramCallID(call.ID)},
 					},
 				},
 			}, nil
@@ -1785,3 +1800,6 @@ func (tc *TelegramClient) onPhoneCall(ctx context.Context, e tg.Entities, update
 	})
 	return resultToError(res)
 }
+
+// telegramCallID is a phone call's ID on its ringing message and in CallUpdates.
+func telegramCallID(id int64) string { return fmt.Sprintf("tg:%d", id) }
