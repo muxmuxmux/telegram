@@ -96,6 +96,8 @@ type TelegramClient struct {
 	clientInitialized *exsync.Event
 	mu                sync.Mutex
 
+	themes chatThemes
+
 	appConfigLock sync.Mutex
 	appConfig     map[string]any
 	appConfigHash int

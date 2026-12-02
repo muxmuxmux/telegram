@@ -39,6 +39,8 @@ type TelegramConnector struct {
 	// it, "ended" when it was discarded. callID matches the ringing message's most.call_id. It
 	// is read-only and must not make Telegram RPCs.
 	CallUpdates func(ctx context.Context, login *bridgev2.UserLogin, callID string, state string)
+	// ChatLookObserver optionally receives groups' and channels' theme and wallpaper (chatlook.go).
+	ChatLookObserver ChatLookObserver
 
 	Bridge *bridgev2.Bridge
 	Config TelegramConfig
