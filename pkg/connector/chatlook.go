@@ -150,3 +150,28 @@ func (tc *TelegramClient) attachChatLook(ctx context.Context, info *bridgev2.Cha
 		return false
 	})
 }
+
+// UserChatLook reads a direct chat's look from the other user's full profile, which the caller
+// fetched: its chat theme (resolved through the session's catalogue) and its wallpaper, which wins.
+func (tc *TelegramClient) UserChatLook(ctx context.Context, full *tg.UserFull) ChatLook {
+	var look ChatLook
+	if full == nil {
+		return look
+	}
+	if theme, ok := full.GetTheme(); ok {
+		if t, ok := theme.(*tg.ChatTheme); ok {
+			look.ThemeEmoticon = t.Emoticon
+		}
+	}
+	if look.ThemeEmoticon != "" {
+		if theme, ok := tc.chatTheme(ctx, look.ThemeEmoticon); ok {
+			look.Background, look.Bubble = themeLook(theme)
+		}
+	}
+	if w, ok := full.GetWallpaper(); ok {
+		if colors := wallpaperColors(w); len(colors) > 0 {
+			look.Background = colors
+		}
+	}
+	return look
+}

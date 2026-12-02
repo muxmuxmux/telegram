@@ -43,3 +43,17 @@ func TestChatLookReadsThemeAndWallpaperColours(t *testing.T) {
 		t.Fatalf("plain chat look = %+v", look)
 	}
 }
+
+func TestUserChatLookReadsTheDirectChatsWallpaper(t *testing.T) {
+	var ws tg.WallPaperSettings
+	ws.SetBackgroundColor(0xABCDEF)
+	full := &tg.UserFull{}
+	full.SetWallpaper(&tg.WallPaperNoFile{Settings: ws})
+	tc := &TelegramClient{}
+	if look := tc.UserChatLook(context.Background(), full); len(look.Background) != 1 || look.Background[0] != 0xABCDEF {
+		t.Fatalf("direct chat wallpaper: %+v", look)
+	}
+	if look := tc.UserChatLook(context.Background(), nil); look.Background != nil {
+		t.Fatalf("no profile, no look: %+v", look)
+	}
+}
